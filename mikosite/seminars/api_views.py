@@ -77,6 +77,13 @@ class SeminarViewSet(AdminPlaneMixin, viewsets.ModelViewSet):
     filter_backends = (filters.DjangoFilterBackend,)
     filterset_class = SeminarFilter
 
+    def get_serializer_context(self):
+        # `?discord_tutors=1` swaps a tutor for `<@discord_id>` where they have
+        # one. Open to every caller, anonymous included.
+        context = super().get_serializer_context()
+        context['tutor_mentions'] = bool(self.request.query_params.get('discord_tutors'))
+        return context
+
 
 class PreviousEditionViewSet(AdminPlaneMixin, viewsets.ModelViewSet):
     """Past editions."""

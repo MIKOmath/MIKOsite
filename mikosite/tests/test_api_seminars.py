@@ -141,6 +141,66 @@ class SeminarQueryCountTests(ApiPlaneTestCase):
             self.client.get('/api/seminars/')
 
 
+class SeminarTutorMentionTests(ApiPlaneTestCase):
+    """`?discord_tutors=1` writes a tutor with a Discord ID as a mention."""
+
+    DISCORD_ID = '123456789012345678'
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.member.first_name, cls.member.last_name = "Jan", "Kowalski"
+        cls.member.discord_id = cls.DISCORD_ID
+        cls.member.save()
+        cls.staff.first_name, cls.staff.last_name = "Anna", "Nowak"
+        cls.staff.save()
+        make_seminar(date(2026, 3, 10), time(18, 0), "Nierówności").tutors.set(
+            [cls.member, cls.staff],
+        )
+
+    def tutors(self, url):
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return sorted(response.data['results'][0]['tutors'], key=str)
+
+    def test_an_administrator_gets_mentions_for_tutors_who_have_an_id(self):
+        self.as_admin()
+
+        self.assertEqual(
+            self.tutors('/api/seminars/?discord_tutors=1'),
+            sorted([f'<@{self.DISCORD_ID}>', self.staff.pk], key=str),
+        )
+
+    def test_without_the_option_nothing_changes(self):
+        self.as_admin()
+
+        self.assertEqual(
+            self.tutors('/api/seminars/'), sorted([self.member.pk, self.staff.pk], key=str),
+        )
+
+    def test_everyone_else_gets_mentions_too_with_names_for_the_rest(self):
+        for caller in (self.as_anonymous, self.as_member, self.as_staff):
+            with self.subTest(caller=caller.__name__):
+                caller()
+                self.assertEqual(
+                    self.tutors('/api/seminars/?discord_tutors=1'),
+                    sorted([f'<@{self.DISCORD_ID}>', "Anna Nowak"]),
+                )
+
+    def test_without_the_option_no_caller_sees_the_id(self):
+        for caller in (self.as_anonymous, self.as_member, self.as_staff, self.as_admin):
+            with self.subTest(caller=caller.__name__):
+                caller()
+                response = self.client.get('/api/seminars/')
+                self.assertNotIn(self.DISCORD_ID, response.content.decode())
+
+    def test_the_option_costs_no_extra_queries(self):
+        self.as_admin()
+
+        with self.assertNumQueries(3):  # count, page of seminars, prefetched tutors
+            self.client.get('/api/seminars/?discord_tutors=1')
+
+
 class SeminarFilterTests(ApiPlaneTestCase):
     @classmethod
     def setUpTestData(cls):

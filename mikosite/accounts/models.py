@@ -104,8 +104,9 @@ class User(ConvertedImageMixin, AbstractUser):
         blank=True,
         null=True,
     )
-    # Set by administrators in the admin panel only. No serializer and no form
-    # a member can reach names it, so members neither read nor change it.
+    # Set by administrators in the admin panel only; no serializer or form
+    # writes it. The only place it is read over the API is a tutor mention on
+    # `/api/seminars/?discord_tutors=1`, which anyone may request.
     discord_id = models.CharField(
         verbose_name=_("Discord ID"),
         help_text=_("Liczbowe ID konta Discord (17-20 cyfr). Puste pole = brak."),
