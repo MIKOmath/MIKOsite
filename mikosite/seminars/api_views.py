@@ -78,10 +78,10 @@ class SeminarViewSet(AdminPlaneMixin, viewsets.ModelViewSet):
     filterset_class = SeminarFilter
 
     def get_serializer_context(self):
-        # `?discord_tutors=1` swaps a tutor for `<@discord_id>` where they have
-        # one. Open to every caller, anonymous included.
+        # `?discord_tutors=1` lists each tutor as `{name, discord_id}`.
+        # Open to every caller, anonymous included.
         context = super().get_serializer_context()
-        context['tutor_mentions'] = bool(self.request.query_params.get('discord_tutors'))
+        context['discord_tutors'] = bool(self.request.query_params.get('discord_tutors'))
         return context
 
 

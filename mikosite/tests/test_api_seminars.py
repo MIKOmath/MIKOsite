@@ -141,8 +141,8 @@ class SeminarQueryCountTests(ApiPlaneTestCase):
             self.client.get('/api/seminars/')
 
 
-class SeminarTutorMentionTests(ApiPlaneTestCase):
-    """`?discord_tutors=1` writes a tutor with a Discord ID as a mention."""
+class SeminarDiscordTutorsTests(ApiPlaneTestCase):
+    """`?discord_tutors=1` lists each tutor as their name and Discord ID."""
 
     DISCORD_ID = '123456789012345678'
 
@@ -161,31 +161,25 @@ class SeminarTutorMentionTests(ApiPlaneTestCase):
     def tutors(self, url):
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        return sorted(response.data['results'][0]['tutors'], key=str)
+        return response.data['results'][0]['tutors']
 
-    def test_an_administrator_gets_mentions_for_tutors_who_have_an_id(self):
-        self.as_admin()
-
-        self.assertEqual(
-            self.tutors('/api/seminars/?discord_tutors=1'),
-            sorted([f'<@{self.DISCORD_ID}>', self.staff.pk], key=str),
-        )
+    def test_every_caller_gets_names_and_discord_ids(self):
+        expected = [
+            {'name': "Anna Nowak", 'discord_id': None},
+            {'name': "Jan Kowalski", 'discord_id': self.DISCORD_ID},
+        ]
+        for caller in (self.as_anonymous, self.as_member, self.as_staff, self.as_admin):
+            with self.subTest(caller=caller.__name__):
+                caller()
+                tutors = self.tutors('/api/seminars/?discord_tutors=1')
+                self.assertEqual(sorted(tutors, key=lambda tutor: tutor['name']), expected)
 
     def test_without_the_option_nothing_changes(self):
         self.as_admin()
+        self.assertCountEqual(self.tutors('/api/seminars/'), [self.member.pk, self.staff.pk])
 
-        self.assertEqual(
-            self.tutors('/api/seminars/'), sorted([self.member.pk, self.staff.pk], key=str),
-        )
-
-    def test_everyone_else_gets_mentions_too_with_names_for_the_rest(self):
-        for caller in (self.as_anonymous, self.as_member, self.as_staff):
-            with self.subTest(caller=caller.__name__):
-                caller()
-                self.assertEqual(
-                    self.tutors('/api/seminars/?discord_tutors=1'),
-                    sorted([f'<@{self.DISCORD_ID}>', "Anna Nowak"]),
-                )
+        self.as_anonymous()
+        self.assertCountEqual(self.tutors('/api/seminars/'), ["Jan Kowalski", "Anna Nowak"])
 
     def test_without_the_option_no_caller_sees_the_id(self):
         for caller in (self.as_anonymous, self.as_member, self.as_staff, self.as_admin):

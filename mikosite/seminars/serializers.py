@@ -54,22 +54,21 @@ class AdminSeminarGroupSerializer(serializers.ModelSerializer):
         ]
 
 
-class TutorMentionsMixin:
-    """With `tutor_mentions` in the context, a tutor who has a Discord ID is
-    written as a Discord mention instead of the usual value."""
+class DiscordTutorsMixin:
+    """With `discord_tutors` in the context, each tutor is written as an object
+    with their name and Discord ID (null when they have none)."""
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        if self.context.get('tutor_mentions'):
-            # Same prefetched queryset the field just read, so the order matches.
+        if self.context.get('discord_tutors'):
             data['tutors'] = [
-                f'<@{tutor.discord_id}>' if tutor.discord_id else shown
-                for tutor, shown in zip(instance.tutors.all(), data['tutors'])
+                {'name': tutor.full_name, 'discord_id': tutor.discord_id}
+                for tutor in instance.tutors.all()
             ]
         return data
 
 
-class SeminarSerializer(TutorMentionsMixin, serializers.ModelSerializer):
+class SeminarSerializer(DiscordTutorsMixin, serializers.ModelSerializer):
     """Public shape, and the one the calendar embeds."""
 
     time = serializers.TimeField(format='%H:%M', read_only=True)
@@ -117,7 +116,7 @@ class SeminarSerializer(TutorMentionsMixin, serializers.ModelSerializer):
         read_only_fields = fields
 
 
-class AdminSeminarSerializer(TutorMentionsMixin, serializers.ModelSerializer):
+class AdminSeminarSerializer(DiscordTutorsMixin, serializers.ModelSerializer):
     class Meta:
         model = Seminar
         fields = [

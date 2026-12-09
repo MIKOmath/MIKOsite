@@ -1,5 +1,5 @@
 """A member's Discord ID: administrators set it in the admin panel, and that is
-the only place it is written. The API reads it only as a tutor mention on
+the only place it is written. The API reads it only in the tutor list on
 `/api/seminars/?discord_tutors=1` (tested in `test_api_seminars`)."""
 from django.core.exceptions import ValidationError
 from django.core.cache import cache

@@ -105,7 +105,7 @@ class User(ConvertedImageMixin, AbstractUser):
         null=True,
     )
     # Set by administrators in the admin panel only; no serializer or form
-    # writes it. The only place it is read over the API is a tutor mention on
+    # writes it. The only place it is read over the API is the tutor list on
     # `/api/seminars/?discord_tutors=1`, which anyone may request.
     discord_id = models.CharField(
         verbose_name=_("Discord ID"),
