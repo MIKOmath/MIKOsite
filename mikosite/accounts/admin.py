@@ -8,12 +8,12 @@ from .models import User
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
     list_display = ("username", "full_name", "is_staff", "is_superuser")
-    search_fields = ("username", "first_name", "last_name", "email")
+    search_fields = ("username", "first_name", "last_name", "email", "discord_id")
     ordering = ("-is_superuser", "-is_staff", "username")
 
     fieldsets = (
         (None, {"fields": ("username", "password")}),
-        (_("Personal info"), {"fields": ("first_name", "last_name", "email", "region", "date_of_birth", "profile_image")}),
+        (_("Personal info"), {"fields": ("first_name", "last_name", "email", "region", "date_of_birth", "profile_image", "discord_id")}),
         (_("Permissions"), {"fields": ("is_active", "is_staff", "is_superuser", "groups", "user_permissions")}),
         (_("Additional info"), {"fields": ("last_login", "date_joined")}),
     )

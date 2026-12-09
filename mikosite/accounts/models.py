@@ -7,6 +7,7 @@ from django.conf import settings
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import AbstractUser, BaseUserManager
+from django.core.validators import RegexValidator
 
 from mikosite.images import ConvertedImageMixin
 
@@ -33,6 +34,12 @@ REGION_CHOICES = [
     ("ZP", "zachodniopomorskie"),
     ('NA', 'nieznany'),
 ]
+
+validate_discord_id = RegexValidator(
+    regex=r'^[0-9]{17,20}\Z',
+    message=_("Discord ID składa się z 17-20 cyfr."),
+    code='invalid_discord_id',
+)
 
 PROFILE_IMAGE_SIZE = getattr(settings, 'PROFILE_IMAGE_SIZE', (320, 320))
 PROFILE_WEBP_QUALITY = 85
@@ -97,8 +104,25 @@ class User(ConvertedImageMixin, AbstractUser):
         blank=True,
         null=True,
     )
+    # Set by administrators in the admin panel only. No serializer and no form
+    # a member can reach names it, so members neither read nor change it.
+    discord_id = models.CharField(
+        verbose_name=_("Discord ID"),
+        help_text=_("Liczbowe ID konta Discord (17-20 cyfr). Puste pole = brak."),
+        max_length=20,
+        unique=True,
+        blank=True,
+        null=True,
+        validators=[validate_discord_id],
+    )
 
     objects = MikoUserManager()
+
+    def save(self, *args, **kwargs):
+        # Unset is NULL and never '': the column is unique, and two empty
+        # strings would collide where two NULLs do not.
+        self.discord_id = self.discord_id or None
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.username} ({self.first_name} {self.last_name})"
