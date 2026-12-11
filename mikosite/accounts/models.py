@@ -104,7 +104,7 @@ class User(ConvertedImageMixin, AbstractUser):
         blank=True,
         null=True,
     )
-    # Set by administrators in the admin panel only; no serializer or form
+    # Filled from a new Discord link or set by admins. No public form or serializer
     # writes it. The only place it is read over the API is the tutor list on
     # `/api/seminars/?discord_tutors=1`, which anyone may request.
     discord_id = models.CharField(
